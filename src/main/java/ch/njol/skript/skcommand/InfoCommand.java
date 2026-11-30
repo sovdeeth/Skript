@@ -7,7 +7,7 @@ import io.papermc.paper.ServerBuildInfo;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.PluginDescriptionFile;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.skriptlang.skript.addon.SkriptAddon;
@@ -83,21 +83,19 @@ class InfoCommand extends SubCommand {
 		List<String> list = new ArrayList<>();
 		for (SkriptAddon addon : Skript.instance().addons()) {
 			JavaPlugin plugin = JavaPlugin.getProvidingPlugin(addon.source());
-			PluginDescriptionFile desc = plugin.getDescription();
+			PluginMeta desc = plugin.getPluginMeta();
 			String web = desc.getWebsite();
-			list.add(" - " + desc.getFullName() + (web != null ? " (" + web + ")" : ""));
+			list.add(" - " + desc.getDisplayName() + (web != null ? " (" + web + ")" : ""));
 		}
 		return list;
 	}
 
 	private static List<String> getDependencyList() {
 		List<String> list = new ArrayList<>();
-		// noinspection deprecation
-		for (String pluginName : Skript.getInstance().getDescription().getSoftDepend()) {
+		for (String pluginName : Skript.getInstance().getPluginMeta().getPluginSoftDependencies()) {
 			Plugin plugin = Bukkit.getPluginManager().getPlugin(pluginName);
 			if (plugin != null) {
-				// noinspection deprecation
-				list.add(" - " + plugin.getDescription().getFullName());
+				list.add(" - " + plugin.getPluginMeta().getDisplayName());
 			}
 		}
 		return list;

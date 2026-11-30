@@ -3,6 +3,7 @@ package ch.njol.skript.update;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.net.MalformedURLException;
+import java.net.URI;
 import java.net.URL;
 import java.util.List;
 import java.util.Scanner;
@@ -84,8 +85,8 @@ public class GithubChecker implements UpdateChecker {
 		CompletableFuture<UpdateManifest> future = CompletableFuture.supplyAsync(() -> {
 			URL url;
 			try {
-				url = new URL(manifest.updateSource);
-			} catch (MalformedURLException e) {
+				url = URI.create(manifest.updateSource).toURL();
+			} catch (MalformedURLException | IllegalArgumentException e) {
 				throw new RuntimeException(e);
 			}
 			try (Scanner scan = new Scanner(url.openStream(), "UTF-8")) {
@@ -146,13 +147,13 @@ public class GithubChecker implements UpdateChecker {
 				assert patchNotes != null;
 				URL download;
 				if (manifest.downloadSource != null) {
-					download = new URL(manifest.downloadSource);
+					download = URI.create(manifest.downloadSource).toURL();
 				} else {
-					download = new URL(latest.assets.get(0).browser_download_url);
+					download = URI.create(latest.assets.get(0).browser_download_url).toURL();
 				}
 
 				return new UpdateManifest(name, createdAt, patchNotes, download);
-			} catch (MalformedURLException e) {
+			} catch (MalformedURLException | IllegalArgumentException e) {
 				throw new RuntimeException(e);
 			}
 		});

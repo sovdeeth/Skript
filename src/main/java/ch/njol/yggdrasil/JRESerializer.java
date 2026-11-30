@@ -66,13 +66,8 @@ public class JRESerializer extends YggdrasilSerializer<Object> {
 	@Nullable
 	public <T> T newInstance(Class<T> type) {
 		try {
-			//noinspection deprecation
-			return type.newInstance();
-		} catch (InstantiationException e) { // all collections handled here have public nullary constructors
-			e.printStackTrace();
-			assert false;
-			return null;
-		} catch (IllegalAccessException e) {
+			return type.getDeclaredConstructor().newInstance();
+		} catch (ReflectiveOperationException e) { // all collections handled here have public nullary constructors
 			e.printStackTrace();
 			assert false;
 			return null;

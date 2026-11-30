@@ -692,7 +692,7 @@ public class JSONGenerator extends DocumentationGenerator {
 				plugin = JavaPlugin.getProvidingPlugin(source.source());
 			} catch (Exception ignored) { }
 		}
-		object.addProperty("version", plugin == null ? null : plugin.getDescription().getVersion());
+		object.addProperty("version", plugin == null ? null : plugin.getPluginMeta().getVersion());
 
 		return object;
 	}

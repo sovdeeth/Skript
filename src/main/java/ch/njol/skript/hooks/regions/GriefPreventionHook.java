@@ -62,7 +62,7 @@ public class GriefPreventionHook extends RegionsPlugin<GriefPrevention> {
 				claimsField = null;
 		} catch (final NoSuchFieldException e) {} catch (final SecurityException e) {}
 		if (getClaim == null && claimsField == null) {
-			Skript.error("Skript " + Skript.getVersion() + " is not compatible with GriefPrevention " + plugin.getDescription().getVersion() + "."
+			Skript.error("Skript " + Skript.getVersion() + " is not compatible with GriefPrevention " + plugin.getPluginMeta().getVersion() + "."
 					+ " Please report this at https://github.com/SkriptLang/Skript/issues/ if this error occurred after you updated GriefPrevention.");
 			return false;
 		}

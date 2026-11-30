@@ -1,5 +1,7 @@
 package ch.njol.skript.expressions;
 
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.Nullable;
@@ -66,7 +68,11 @@ public class ExprMaxHealth extends SimplePropertyExpression<LivingEntity, Number
 				case SET -> HealthUtils.setMaxHealth(entity, change);
 				case REMOVE -> HealthUtils.setMaxHealth(entity, HealthUtils.getMaxHealth(entity) - change);
 				case ADD -> HealthUtils.setMaxHealth(entity, HealthUtils.getMaxHealth(entity) + change);
-				case RESET -> entity.resetMaxHealth();
+				case RESET -> {
+					AttributeInstance maxHealth = entity.getAttribute(Attribute.MAX_HEALTH);
+					if (maxHealth != null)
+						maxHealth.setBaseValue(maxHealth.getDefaultValue());
+				}
 				case DELETE, REMOVE_ALL -> {
 					assert false;
 				}

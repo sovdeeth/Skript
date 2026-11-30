@@ -1,6 +1,8 @@
 package ch.njol.skript.expressions;
 
 import org.bukkit.entity.Player;
+
+import java.util.Locale;
 import ch.njol.skript.doc.Description;
 import ch.njol.skript.doc.Example;
 import ch.njol.skript.doc.Name;
@@ -20,7 +22,7 @@ public class ExprLanguage extends SimplePropertyExpression<Player, String> {
 
 	@Override
 	public String convert(Player player) {
-		return player.getLocale();
+		return player.locale().toString().toLowerCase(Locale.ENGLISH);
 	}
 
 	@Override

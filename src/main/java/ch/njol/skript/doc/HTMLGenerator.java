@@ -9,7 +9,6 @@ import ch.njol.skript.lang.function.Functions;
 import ch.njol.skript.registrations.Classes;
 import com.google.common.base.Joiner;
 import com.google.common.collect.Lists;
-import com.google.common.io.Files;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockCanBuildEvent;
@@ -23,6 +22,8 @@ import org.skriptlang.skript.lang.structure.StructureInfo;
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.*;
 import java.util.regex.Pattern;
@@ -195,7 +196,7 @@ public class HTMLGenerator extends DocumentationGenerator {
 
 					else if (!filesInside.getName().matches("(?i)(.*)\\.(html?|js|css|json)")) {
 						try {
-							Files.copy(filesInside, new File(fileTo + "/" + filesInside.getName()));
+							Files.copy(filesInside.toPath(), new File(fileTo + "/" + filesInside.getName()).toPath(), StandardCopyOption.REPLACE_EXISTING);
 						} catch (IOException e) {
 							e.printStackTrace();
 						}
@@ -907,7 +908,7 @@ public class HTMLGenerator extends DocumentationGenerator {
 	@SuppressWarnings("null")
 	private static String readFile(File f) {
 		try {
-			return Files.toString(f, StandardCharsets.UTF_8);
+			return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
 		} catch (IOException e) {
 			e.printStackTrace();
 			return "";
@@ -916,7 +917,7 @@ public class HTMLGenerator extends DocumentationGenerator {
 
 	private static void writeFile(File f, String data) {
 		try {
-			Files.write(data, f, StandardCharsets.UTF_8);
+			Files.write(f.toPath(), data.getBytes(StandardCharsets.UTF_8));
 		} catch (IOException e) {
 			e.printStackTrace();
 		}

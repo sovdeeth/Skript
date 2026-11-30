@@ -848,8 +848,8 @@ public abstract class Utils {
 		try {
 			Class<?> callingClass = Class.forName(caller.getClassName());
 			JavaPlugin plugin = JavaPlugin.getProvidingPlugin(callingClass);
-			name = plugin.getDescription().getFullName();
-			authors = String.valueOf(plugin.getDescription().getAuthors());
+			name = plugin.getPluginMeta().getDisplayName();
+			authors = String.valueOf(plugin.getPluginMeta().getAuthors());
 		} catch (ClassNotFoundException | IllegalArgumentException | ClassCastException error) {
 			name = caller.getClassLoaderName();
 			authors = "(unknown)";

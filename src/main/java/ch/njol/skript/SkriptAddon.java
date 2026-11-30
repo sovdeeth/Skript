@@ -44,13 +44,13 @@ public final class SkriptAddon implements org.skriptlang.skript.addon.SkriptAddo
 		this.name = plugin.getName();
 		Version version;
 		try {
-			version = new Version(plugin.getDescription().getVersion());
+			version = new Version(plugin.getPluginMeta().getVersion());
 		} catch (IllegalArgumentException e) {
-			final Matcher m = Pattern.compile("(\\d+)(?:\\.(\\d+)(?:\\.(\\d+))?)?").matcher(plugin.getDescription().getVersion());
+			final Matcher m = Pattern.compile("(\\d+)(?:\\.(\\d+)(?:\\.(\\d+))?)?").matcher(plugin.getPluginMeta().getVersion());
 			if (!m.find())
-				throw new IllegalArgumentException("The version of the plugin " + name + " does not contain any numbers: " + plugin.getDescription().getVersion());
+				throw new IllegalArgumentException("The version of the plugin " + name + " does not contain any numbers: " + plugin.getPluginMeta().getVersion());
 			version = new Version(Utils.parseInt(m.group(1)), m.group(2) == null ? 0 : Utils.parseInt(m.group(2)), m.group(3) == null ? 0 : Utils.parseInt(m.group(3)));
-			Skript.warning("The plugin " + name + " uses a non-standard version syntax: '" + plugin.getDescription().getVersion() + "'. Skript will use " + version + " instead.");
+			Skript.warning("The plugin " + name + " uses a non-standard version syntax: '" + plugin.getPluginMeta().getVersion() + "'. Skript will use " + version + " instead.");
 		}
 		this.version = version;
 	}

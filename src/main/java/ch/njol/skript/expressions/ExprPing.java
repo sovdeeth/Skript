@@ -35,7 +35,7 @@ public class ExprPing extends SimplePropertyExpression<Player, Long> {
 
 	@Override
 	public Long convert(Player player) {
-		return (long) player.spigot().getPing();
+		return (long) player.getPing();
 	}
 
 	@Override

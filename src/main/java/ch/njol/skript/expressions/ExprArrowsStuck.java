@@ -27,7 +27,7 @@ public class ExprArrowsStuck extends SimplePropertyExpression<LivingEntity, Long
 
     @Override
     public Long convert(LivingEntity le) {
-        return (long) le.getArrowsStuck();
+        return (long) le.getArrowsInBody();
     }
     
 	@Override
@@ -44,21 +44,21 @@ public class ExprArrowsStuck extends SimplePropertyExpression<LivingEntity, Long
 		for (LivingEntity le : getExpr().getArray(e)) {
 			switch (mode) {
 				case ADD:
-					int r1 = le.getArrowsStuck() + d;
+					int r1 = le.getArrowsInBody() + d;
 					if (r1 < 0) r1 = 0;
-					le.setArrowsStuck(r1);
+					le.setArrowsInBody(r1, true);
 					break;
 				case SET:
-					le.setArrowsStuck(d);
+					le.setArrowsInBody(d, true);
 					break;
 				case DELETE:
 				case RESET:
-					le.setArrowsStuck(0);
+					le.setArrowsInBody(0, true);
 					break;
 				case REMOVE:
-					int r2 = le.getArrowsStuck() - d;
+					int r2 = le.getArrowsInBody() - d;
 					if (r2 < 0) r2 = 0;
-					le.setArrowsStuck(r2);
+					le.setArrowsInBody(r2, true);
 					break;
 				case REMOVE_ALL:
 					assert false;		

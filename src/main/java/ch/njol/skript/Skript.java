@@ -49,8 +49,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.event.server.ServerLoadEvent;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import org.bukkit.plugin.Plugin;
-import org.bukkit.plugin.PluginDescriptionFile;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
@@ -103,6 +103,7 @@ import java.lang.Thread.UncaughtExceptionHandler;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.net.URI;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -358,7 +359,7 @@ public final class Skript extends JavaPlugin implements Listener {
 
 		handleJvmArguments(); // JVM arguments
 
-		version = new Version("" + getDescription().getVersion()); // Skript version
+		version = new Version("" + getPluginMeta().getVersion()); // Skript version
 
 		// Start the updater
 		// Note: if config prohibits update checks, it will NOT do network connections
@@ -1019,7 +1020,7 @@ public final class Skript extends JavaPlugin implements Listener {
 				try {
 					Path data = folder.resolve("burger-" + version + ".json");
 					if (!Files.exists(data)) {
-						URL url = new URL("https://pokechu22.github.io/Burger/" + version + ".json");
+						URL url = URI.create("https://pokechu22.github.io/Burger/" + version + ".json").toURL();
 						try (InputStream is = url.openStream()) {
 							Files.copy(is, data);
 						}
@@ -1186,8 +1187,8 @@ public final class Skript extends JavaPlugin implements Listener {
 	@EventHandler
 	public void onPluginDisable(PluginDisableEvent event) {
 		Plugin plugin = event.getPlugin();
-		PluginDescriptionFile descriptionFile = plugin.getDescription();
-		if (descriptionFile.getDepend().contains("Skript") || descriptionFile.getSoftDepend().contains("Skript")) {
+		PluginMeta pluginMeta = plugin.getPluginMeta();
+		if (pluginMeta.getPluginDependencies().contains("Skript") || pluginMeta.getPluginSoftDependencies().contains("Skript")) {
 			// An addon being disabled, check if server is being stopped
 			if (!isServerRunning()) {
 				beforeDisable();
@@ -1234,7 +1235,7 @@ public final class Skript extends JavaPlugin implements Listener {
 	public final static String SCRIPTSFOLDER = "scripts";
 
 	public static void outdatedError() {
-		error("Skript v" + getInstance().getDescription().getVersion() + " is not fully compatible with Bukkit " + Bukkit.getVersion() + ". Some feature(s) will be broken until you update Skript.");
+		error("Skript v" + getInstance().getPluginMeta().getVersion() + " is not fully compatible with Bukkit " + Bukkit.getVersion() + ". Some feature(s) will be broken until you update Skript.");
 	}
 
 	public static void outdatedError(final Exception e) {
@@ -1916,7 +1917,7 @@ public final class Skript extends JavaPlugin implements Listener {
 	 * Maps Java packages of plugins to descriptions of said plugins.
 	 * This is only done for plugins that depend or soft-depend on Skript.
 	 */
-	private static Map<String, PluginDescriptionFile> pluginPackages = new HashMap<>();
+	private static Map<String, PluginMeta> pluginPackages = new HashMap<>();
 	private static boolean checkedPlugins = false;
 
 	/**
@@ -1956,12 +1957,12 @@ public final class Skript extends JavaPlugin implements Listener {
 			if (plugin.getName().equals("Skript")) // Skip self
 				continue;
 
-			PluginDescriptionFile desc = plugin.getDescription();
-			if (desc.getDepend().contains("Skript") || desc.getSoftDepend().contains("Skript")) {
-				String mainClassPackage = getPackageName(desc.getMain());
+			PluginMeta desc = plugin.getPluginMeta();
+			if (desc.getPluginDependencies().contains("Skript") || desc.getPluginSoftDependencies().contains("Skript")) {
+				String mainClassPackage = getPackageName(desc.getMainClass());
 				pluginPackages.put(mainClassPackage, desc);
 				if (Skript.debug()) {
-					Skript.info("Identified potential addon: " + desc.getFullName() + " (" + mainClassPackage + ")");
+					Skript.info("Identified potential addon: " + desc.getDisplayName() + " (" + mainClassPackage + ")");
 				}
 			}
 		}
@@ -1981,7 +1982,7 @@ public final class Skript extends JavaPlugin implements Listener {
 		logEx(info);
 		logEx();
 
-		Set<PluginDescriptionFile> stackPlugins = identifyPluginsInStackTrace(Thread.currentThread().getStackTrace());
+		Set<PluginMeta> stackPlugins = identifyPluginsInStackTrace(Thread.currentThread().getStackTrace());
 
 		logPlatformSupportInfo(issuesUrl, downloadUrl, stackPlugins);
 
@@ -1997,8 +1998,8 @@ public final class Skript extends JavaPlugin implements Listener {
 		logEx();
 	}
 
-	private static Set<PluginDescriptionFile> identifyPluginsInStackTrace(StackTraceElement[] stackTrace) {
-		Set<PluginDescriptionFile> stackPlugins = new HashSet<>();
+	private static Set<PluginMeta> identifyPluginsInStackTrace(StackTraceElement[] stackTrace) {
+		Set<PluginMeta> stackPlugins = new HashSet<>();
 		for (StackTraceElement element : stackTrace) {
 			pluginPackages.entrySet().stream()
 				.filter(entry -> element.getClassName().startsWith(entry.getKey()))
@@ -2008,12 +2009,12 @@ public final class Skript extends JavaPlugin implements Listener {
 	}
 
 
-	private static void logPlatformSupportInfo(String issuesUrl, String downloadUrl, Set<PluginDescriptionFile> stackPlugins) {
+	private static void logPlatformSupportInfo(String issuesUrl, String downloadUrl, Set<PluginMeta> stackPlugins) {
 		SkriptUpdater updater = Skript.getInstance().getUpdater();
 
 		if (tainted) {
 			logEx("Skript is running with developer command-line options. Consider disabling them if not a developer.");
-		} else if (getInstance().getDescription().getVersion().contains("nightly")) {
+		} else if (getInstance().getPluginMeta().getVersion().contains("nightly")) {
 			logEx("You're running a (buggy) nightly version of Skript. If this is not a test server, switch to a stable release.");
 			logEx("Please report this bug to: " + issuesUrl);
 		} else if (updater != null && updater.getReleaseStatus() == ReleaseStatus.OUTDATED) {
@@ -2024,7 +2025,7 @@ public final class Skript extends JavaPlugin implements Listener {
 		}
 	}
 
-	private static void logExAddonInfo(String issuesUrl, Set<PluginDescriptionFile> stackPlugins) {
+	private static void logExAddonInfo(String issuesUrl, Set<PluginMeta> stackPlugins) {
 		if (pluginPackages.isEmpty()) {
 			logEx("Report the issue: " + issuesUrl);
 		} else {
@@ -2042,9 +2043,9 @@ public final class Skript extends JavaPlugin implements Listener {
 		}
 	}
 
-	private static String getPluginDescription(PluginDescriptionFile desc) {
+	private static String getPluginDescription(PluginMeta desc) {
 		String website = desc.getWebsite();
-		return desc.getFullName() + (website != null && !website.isEmpty() ? " (" + website + ")" : "");
+		return desc.getDisplayName() + (website != null && !website.isEmpty() ? " (" + website + ")" : "");
 	}
 
 	private static void logStackTrace(@Nullable Throwable cause) {

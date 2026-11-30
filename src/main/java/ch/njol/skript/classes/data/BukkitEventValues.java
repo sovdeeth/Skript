@@ -55,6 +55,7 @@ import org.bukkit.event.world.PortalCreateEvent;
 import org.bukkit.event.world.StructureGrowEvent;
 import org.bukkit.event.world.WorldEvent;
 import org.bukkit.inventory.*;
+import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.potion.PotionType;
 import org.skriptlang.skript.bukkit.entity.EntityData;
@@ -62,7 +63,6 @@ import org.skriptlang.skript.bukkit.item.book.elements.expressions.ExprBookPages
 import org.skriptlang.skript.bukkit.lang.eventvalue.EventValue;
 import org.skriptlang.skript.bukkit.lang.eventvalue.EventValue.Time;
 import org.skriptlang.skript.bukkit.lang.eventvalue.EventValueRegistry;
-import org.skriptlang.skript.lang.converter.Converter;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -272,7 +272,10 @@ public final class BukkitEventValues {
 		registry.register(EventValue.simple(AreaEffectCloudApplyEvent.class, PotionEffectType.class, event -> {
 			// TODO needs to be reworked to support multiple values (there can be multiple potion effects)
 			PotionType base = event.getEntity().getBasePotionType();
-			return base != null ? base.getEffectType() : null;
+			if (base == null)
+				return null;
+			List<PotionEffect> effects = base.getPotionEffects();
+			return effects.isEmpty() ? null : effects.getFirst().getType();
 		}));
 		// ItemSpawnEvent
 		registry.register(EventValue.simple(ItemSpawnEvent.class, ItemStack.class, event -> event.getEntity().getItemStack()));
@@ -397,7 +400,10 @@ public final class BukkitEventValues {
 
 		registry.register(EventValue.simple(VehicleDestroyEvent.class, Entity.class, VehicleDestroyEvent::getAttacker));
 
-		registry.register(EventValue.simple(VehicleEvent.class, Entity.class, event -> event.getVehicle().getPassenger()));
+		registry.register(EventValue.simple(VehicleEvent.class, Entity.class, event -> {
+			List<Entity> passengers = event.getVehicle().getPassengers();
+			return passengers.isEmpty() ? null : passengers.getFirst();
+		}));
 
 
 		// === CommandEvents ===
