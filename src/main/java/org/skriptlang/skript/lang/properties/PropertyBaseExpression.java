@@ -22,7 +22,6 @@ import java.lang.reflect.Array;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
  * A base class for properties that requires only few overridden methods. Any property using this class must have a
@@ -89,21 +88,28 @@ public abstract class PropertyBaseExpression<Handler extends ExpressionPropertyH
 
 	@Override
 	protected Object @Nullable [] get(Event event) {
-		return expr.stream(event)
-			.flatMap(source -> {
-				var handler = properties.getHandler(source.getClass());
-				if (handler == null) {
-					return null; // no property info found, skip
+		Object[] sources = expr.getArray(event);
+		Object[] values = (Object[]) Array.newInstance(getReturnType(), sources.length);
+		int size = 0;
+		for (Object source : sources) {
+			Handler handler = properties.getHandler(source.getClass());
+			// no property info found, skip
+			if (handler == null)
+				continue;
+			Object value = convert(event, handler, source);
+			if (value instanceof Object[] array) {
+				// grow array to fit new values
+				// yes an arraylist would be simpler, but it was also measured to be 15% slower
+				values = Arrays.copyOf(values, values.length + array.length);
+				for (Object element : array) {
+					if (element != null)
+						values[size++] = element;
 				}
-				var value = convert(event, handler, source);
-				// flatten arrays
-				if (value != null && value.getClass().isArray()) {
-					return Arrays.stream(((Object[]) value));
-				}
-				return Stream.of(value);
-			})
-			.filter(Objects::nonNull)
-			.toArray(size -> (Object[]) Array.newInstance(getReturnType(), size));
+			} else if (value != null) {
+				values[size++] = value;
+			}
+		}
+		return size == values.length ? values : Arrays.copyOf(values, size);
 	}
 
 	/**
@@ -171,8 +177,14 @@ public abstract class PropertyBaseExpression<Handler extends ExpressionPropertyH
 		}
 
 		public void storeTypes(ChangeMode mode, PropertyInfo<Handler> propertyInfo, Class<?>[] types) {
-			Map<PropertyInfo<Handler>, Class<?>[]> map = computeIfAbsent(mode, k -> new HashMap<>());
-			map.put(propertyInfo, types);
+			Map<PropertyInfo<Handler>, Class<?>[]> map = computeIfAbsent(mode, k -> new IdentityHashMap<>());
+			Class<?>[] flat = null;
+			if (types != null) {
+				flat = new Class[types.length];
+				for (int i = 0; i < types.length; i++)
+					flat[i] = Utils.getComponentType(types[i]);
+			}
+			map.put(propertyInfo, flat);
 		}
 
 		public Class<?>[] getTypes(ChangeMode mode, PropertyInfo<Handler> propertyInfo) {
@@ -211,13 +223,9 @@ public abstract class PropertyBaseExpression<Handler extends ExpressionPropertyH
 			// check if delta matches any of the allowed types
 			assert delta != null;
 			Object[] verifiedDelta = delta;
-			Class<?>[] flatAllowedTypes = new Class[allowedTypes.length];
-			for (int i = 0; i < allowedTypes.length; i++) {
-				flatAllowedTypes[i] = Utils.getComponentType(allowedTypes[i]);
-			}
 			boolean tryConverting = false;
 			deltaLoop: for (Object object : verifiedDelta) {
-				for (Class<?> allowedType : flatAllowedTypes) {
+				for (Class<?> allowedType : allowedTypes) {
 					if (allowedType.isInstance(object)) {
 						continue deltaLoop;
 					}
@@ -228,7 +236,7 @@ public abstract class PropertyBaseExpression<Handler extends ExpressionPropertyH
 			if (tryConverting) {
 				// typing of delta may not be safe, create a new array
 				Object[] newDelta = new Object[verifiedDelta.length];
-				Converters.convert(verifiedDelta, newDelta, flatAllowedTypes);
+				Converters.convert(verifiedDelta, newDelta, allowedTypes);
 				for (Object object : newDelta) {
 					if (object == null) { // conversion failed
 						return null;
@@ -248,7 +256,8 @@ public abstract class PropertyBaseExpression<Handler extends ExpressionPropertyH
 			//noinspection rawtypes,unchecked
 			expr.changeInPlace(event, (Function) updateTypeFunction);
 		} else {
-			expr.stream(event).forEach(updateTypeFunction::apply);
+			for (Object propertyHaver : expr.getArray(event))
+				updateTypeFunction.apply(propertyHaver);
 		}
 	}
 

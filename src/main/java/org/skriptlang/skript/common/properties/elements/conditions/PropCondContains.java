@@ -98,6 +98,7 @@ public class PropCondContains extends Condition implements PropertyBaseSyntax<Co
 	private Expression<?> haystack;
 	private Expression<?> needles;
 	private PropertyMap<ContainsHandler<?, ?>> properties;
+	private Class<?>[] targetTypes;
 
 	boolean allowContainmentCheck = false;
 	boolean allowDirectCheck = false;
@@ -128,6 +129,12 @@ public class PropCondContains extends Condition implements PropertyBaseSyntax<Co
 				// attempt direct contains
 				return initDirect(getBadTypesErrorMessage(tempHaystack));
 			}
+
+			// for checkContainment
+			targetTypes = properties.entrySet().stream()
+				.filter(entry -> entry.getValue() != null)
+				.map(Map.Entry::getKey)
+				.toArray(Class[]::new);
 
 			// determine possible needle types
 			Class<?>[][] elementTypes = getElementTypes(properties);
@@ -255,10 +262,6 @@ public class PropCondContains extends Condition implements PropertyBaseSyntax<Co
 	private boolean checkContainment(Object[] haystacks, boolean haystackAnd, Object[] needles, boolean needlesAnd) {
 		// Attempt to convert all the types into property-having types
 		boolean allHaveProperty = true;
-		Class<?>[] targetTypes = properties.entrySet().stream()
-				.filter(entry -> entry.getValue() != null)
-				.map(Map.Entry::getKey)
-				.toArray(Class[]::new);
 		var convertedHaystacks = new Object[haystacks.length];
 		for (int i = 0; i < haystacks.length; i++) {
 			convertedHaystacks[i] = convert(haystacks[i], targetTypes);

@@ -44,8 +44,9 @@ public class PropertyMap<Handler extends PropertyHandler<?>> extends HashMap<Cla
 	 * @return The property info for the given class, or null if no property info is found.
 	 */
 	public Property.PropertyInfo<Handler> get(Class<?> actualClass) {
-		if (super.containsKey(actualClass)) {
-			return super.get(actualClass);
+		Property.PropertyInfo<Handler> known = super.get(actualClass);
+		if (known != null || super.containsKey(actualClass)) {
+			return known;
 		}
 
 		Class<?> closestClass = null;
